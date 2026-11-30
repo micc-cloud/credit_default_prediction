@@ -18,8 +18,8 @@ Files `04`–`05` are written only after `01`–`03` are approved. Nothing in
 | `01_create_raw.sql` | Load the raw data into `credit_raw` | `credit_raw` (30,000 rows) |
 | `02_profile_checks.sql` | Read-only profiling checks | No writes; result tables only |
 | `03_clean.sql` | Build the cleaned table | `credit_clean` (30,000 rows) |
-| `04_features.sql` | Build the feature table | `credit_features` (to do, after 01–03 are approved) |
-| `05_validation.sql` | Validation queries, PASS / FAIL | Validation results (to do, after 01–03 are approved) |
+| `04_features.sql` | Build the feature table | `credit_features` (30,000 rows, 38 columns — the 36 pandas columns plus the 2 SQL-only negative-bill flags) |
+| `05_validation.sql` | Validation queries, PASS / FAIL | Validation results (43 checks; fail_count must be 0) |
 | `run_all.sql` | Run `01` → `05` in order | All tables above |
 | `README.md` | This file | — |
 
@@ -43,6 +43,8 @@ con = duckdb.connect("data/credit_default.duckdb")
 con.execute(open("sql/01_create_raw.sql").read())
 con.execute(open("sql/02_profile_checks.sql").read())
 con.execute(open("sql/03_clean.sql").read())
+con.execute(open("sql/04_features.sql").read())
+con.execute(open("sql/05_validation.sql").read())
 con.close()
 ```
 
@@ -54,7 +56,7 @@ duckdb data/credit_default.duckdb < sql/02_profile_checks.sql
 duckdb data/credit_default.duckdb < sql/03_clean.sql
 ```
 
-### Option C — `run_all.sql` (once 04–05 exist)
+### Option C — `run_all.sql`
 
 `run_all.sql` runs the five files in order, `01` → `05`, against the same
 database file. It uses DuckDB's `.read` command, so run it with the CLI:
@@ -138,3 +140,6 @@ defaults are 6,636 (22.12%), `pay_ratio_1` has 2,598 nulls,
 `pay_ratio_avg` has 1,071 nulls, and `utilisation_1` has 0 nulls, exactly
 matching the pandas version. Any mismatch is a FAIL. The SQL output is the
 source of truth; the pandas version is kept for cross-checking.
+`credit_features` has 38 columns: the 36 pandas columns plus
+`has_negative_bill_amt` and `negative_bill_months_cnt` (SQL-only extras from
+`03_clean.sql`; see the header of `04_features.sql`).
