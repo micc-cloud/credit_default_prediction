@@ -1,10 +1,19 @@
-"""Enforceable validation for SQL 01-03 (defect 7).
+"""Enforceable validation for the full SQL pipeline, 01-05.
 
 The SQL files print check queries, but a printed row cannot fail a run.
-This runner executes SQL 01, 02 and 03 against a fresh DuckDB file,
-then asserts the documented invariants and exits non-zero on failure.
+This runner executes SQL 01 to 05 against a fresh DuckDB file, then
+asserts the documented invariants and exits non-zero on failure:
 
-It does NOT implement SQL 04 or 05 (roadmap, not in scope).
+- SQL 01-03 invariants (row counts, nulls, target counts, recoded
+  category counts, negative-bill flags);
+- the 05_validation.sql results table holds exactly 43 checks with
+  zero FAIL rows (sections A, B and C);
+- credit_raw, credit_clean and credit_features each hold 30,000 rows;
+- the SQL / pandas reconciliation (section C) reports 0 mismatches.
+
+05_validation.sql on its own only prints PASS / FAIL rows, which a CI
+job would treat as success. This runner is what turns a FAIL row into
+a non-zero exit status, so the smoke test and GitHub Actions run it.
 
 Usage (from the project root):
     python scripts/validate_sql.py [--db data/credit_default.duckdb]
@@ -13,6 +22,7 @@ The interim CSV (data/interim/credit_raw.csv) is generated from the
 tracked TSV first if it is missing, using src/data_loading.py.
 """
 import argparse
+import os
 import sys
 import tempfile
 from pathlib import Path
@@ -36,6 +46,16 @@ EXPECTED = {
     "has_negative_bill_amt_1": 1_930,
 }
 
+SQL_FILES = [
+    "01_create_raw.sql",
+    "02_profile_checks.sql",
+    "03_clean.sql",
+    "04_features.sql",
+    "05_validation.sql",
+]
+
+EXPECTED_VALIDATION_CHECKS = 43
+
 
 def run_sql_file(con, path):
     con.execute(Path(path).read_text())
@@ -45,6 +65,10 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--db", default=None, help="DuckDB file (default: temp file)")
     args = parser.parse_args()
+
+    # SQL paths (data/interim/..., data/processed/...) are project-root
+    # relative, so run from the project root whatever the caller did.
+    os.chdir(PROJECT_ROOT)
 
     tsv = PROJECT_ROOT / "raw data" / "Default of Credit Card Clients.tsv"
     if not tsv.exists():
@@ -59,11 +83,13 @@ def main():
 
     db_path = args.db or str(Path(tempfile.mkdtemp()) / "validate.duckdb")
     con = duckdb.connect(db_path)
+    failures = []
     try:
-        run_sql_file(con, PROJECT_ROOT / "sql" / "01_create_raw.sql")
-        run_sql_file(con, PROJECT_ROOT / "sql" / "02_profile_checks.sql")
-        run_sql_file(con, PROJECT_ROOT / "sql" / "03_clean.sql")
+        for name in SQL_FILES:
+            run_sql_file(con, PROJECT_ROOT / "sql" / name)
+            print(f"Executed sql/{name}")
 
+        # SQL 01-03 invariants.
         checks = {}
         checks["row_count"] = con.execute("SELECT COUNT(*) FROM credit_raw").fetchone()[0]
         checks["id_unique"] = con.execute("SELECT COUNT(DISTINCT ID) FROM credit_raw").fetchone()[0]
@@ -94,20 +120,53 @@ def main():
         assert dict(neg_dist) == {0: 28_070, 1: 993, 2: 412, 3: 240, 4: 118, 5: 79, 6: 88}, (
             f"negative_bill_months_cnt distribution differs: {neg_dist}"
         )
+
+        for name, expected in EXPECTED.items():
+            got = checks.get(name)
+            status = "OK " if got == expected else "FAIL"
+            print(f"{status} {name}: got {got}, expected {expected}")
+            if got != expected:
+                failures.append(name)
+
+        # Full-pipeline assertions (SQL 04-05).
+        for table in ("credit_raw", "credit_clean", "credit_features"):
+            n = con.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0]
+            status = "OK " if n == 30_000 else "FAIL"
+            print(f"{status} {table}_row_count: got {n}, expected 30000")
+            if n != 30_000:
+                failures.append(f"{table}_row_count")
+
+        total_checks = con.execute(
+            "SELECT COUNT(*) FROM validation_results").fetchone()[0]
+        status = "OK " if total_checks == EXPECTED_VALIDATION_CHECKS else "FAIL"
+        print(f"{status} validation_check_count: got {total_checks}, "
+              f"expected {EXPECTED_VALIDATION_CHECKS}")
+        if total_checks != EXPECTED_VALIDATION_CHECKS:
+            failures.append("validation_check_count")
+
+        fail_rows = con.execute(
+            "SELECT check_name, expected, actual FROM validation_results "
+            "WHERE status = 'FAIL' ORDER BY check_name").fetchall()
+        status = "OK " if not fail_rows else "FAIL"
+        print(f"{status} validation_fail_count: got {len(fail_rows)}, expected 0")
+        for name, expected, actual in fail_rows:
+            print(f"  FAIL {name}: expected {expected}, actual {actual}")
+            failures.append(name)
+
+        recon_fails = con.execute(
+            "SELECT COUNT(*) FROM validation_results "
+            "WHERE check_name LIKE 'C%' AND status = 'FAIL'").fetchone()[0]
+        status = "OK " if recon_fails == 0 else "FAIL"
+        print(f"{status} sql_pandas_reconciliation_fails: got {recon_fails}, expected 0")
+        if recon_fails != 0:
+            failures.append("sql_pandas_reconciliation")
     finally:
         con.close()
 
-    failures = []
-    for name, expected in EXPECTED.items():
-        got = checks.get(name)
-        status = "OK " if got == expected else "FAIL"
-        print(f"{status} {name}: got {got}, expected {expected}")
-        if got != expected:
-            failures.append(name)
     if failures:
         print(f"VALIDATION FAILED: {failures}")
         return 1
-    print("SQL 01-03 validation passed.")
+    print("SQL 01-05 full-pipeline validation passed (43 checks, 0 FAIL).")
     return 0
 
 

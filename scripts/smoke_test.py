@@ -1,8 +1,10 @@
 """Lightweight smoke test (defect 6).
 
 Checks, in order: raw TSV loading + schema, feature generation,
-SQL 01-03 (via scripts/validate_sql.py), and model execution
-(a logistic-regression pipeline fitted on the training split only).
+the full SQL pipeline 01-05 (via scripts/validate_sql.py, which
+exits non-zero if any of the 43 validation checks fails), and model
+execution (a logistic-regression pipeline fitted on the training
+split only).
 
 Usage (from the project root):
     python scripts/smoke_test.py
@@ -44,7 +46,7 @@ def main():
     assert_features_schema(features)
     print(f"   OK: shape {features.shape}")
 
-    print("3. SQL 01-03 validation")
+    print("3. SQL 01-05 full-pipeline validation")
     res = subprocess.run(
         [sys.executable, str(PROJECT_ROOT / "scripts" / "validate_sql.py")],
         cwd=PROJECT_ROOT, capture_output=True, text=True)
@@ -53,7 +55,7 @@ def main():
         print(res.stderr)
         print("   FAIL: SQL validation failed")
         return 1
-    print("   OK: SQL 01-03 passed")
+    print("   OK: SQL 01-05 passed")
 
     print("4. Model execution (logistic regression, train split only)")
     X = features[list(NUMERIC_FEATURES) + list(CATEGORICAL_FEATURES)].copy()

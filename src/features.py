@@ -17,9 +17,10 @@ list.  Their sums must equal the pre-imputation missing counts
 
 NOTE: the BILL_AMT negative flags (``has_negative_bill_amt`` /
 ``negative_bill_months_cnt``) live in SQL 03_clean.sql and are carried
-into the future SQL 04_features.sql.  They are NOT in this pandas
-feature table yet; adding them here is a roadmap item, not part of
-this fix.
+into SQL 04_features.sql as its last two columns.  They are NOT in
+this pandas feature table yet; adding them here is a roadmap item,
+not part of this fix.  05_validation.sql reconciles the 36 shared
+columns and checks the two SQL-only flags separately.
 """
 
 import numpy as np
