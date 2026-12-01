@@ -48,11 +48,13 @@
 --     over the six months; positive means it grew.
 --
 -- Why CAST to DOUBLE for the ratios:
---   In DuckDB, INTEGER / INTEGER is integer division (5 / 2 = 2), which
---   would silently truncate every ratio. pandas divides float64, so the
---   SQL must cast the numerator to DOUBLE first to get the same values.
---   This is the easiest place in the whole pipeline to lose the
---   zero-tolerance reconciliation, so it is called out here, not hidden.
+--   Current DuckDB already returns DOUBLE for `/` (5 / 2 = 2.5; `//` is
+--   the integer-division operator). The explicit CAST is kept anyway:
+--   it pins the result type instead of depending on one engine's
+--   default, keeps the SQL portable to engines where integer division
+--   truncates, and makes the zero-tolerance reconciliation against
+--   pandas float64 unambiguous. Explicit type control, not a workaround
+--   for DuckDB behaviour.
 --
 -- What this file does NOT do:
 --   - No imputation. Missing ratios stay missing here. Imputation (if any)
