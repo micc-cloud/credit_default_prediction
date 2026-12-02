@@ -30,8 +30,17 @@ jobs:
           jupyter nbconvert --to notebook --execute notebooks/02_baseline_logistic.ipynb \
             --output 02_baseline_logistic.ipynb --output-dir notebooks \
             --ExecutePreprocessor.allow_errors=False
+      - name: Run notebook 03 (tree models, appends 70/30 rows and exports predictions)
+        run: |
+          jupyter nbconvert --to notebook --execute notebooks/03_tree_models.ipynb \
+            --output 03_tree_models.ipynb --output-dir notebooks \
+            --ExecutePreprocessor.allow_errors=False
       - name: Check regenerated outputs exist
         run: |
           test -f data/processed/credit_features.csv
           test -f reports/model_results.csv
+          test -f reports/model_predictions.csv
+          test -f reports/confusion_matrix.csv
           python -c "import pandas as pd; f=pd.read_csv('data/processed/credit_features.csv'); assert f.shape==(30000,36), f.shape; print('credit_features.csv OK', f.shape)"
+          python -c "import pandas as pd; p=pd.read_csv('reports/model_predictions.csv'); assert p.shape==(9000,12), p.shape; assert int(p['y_true'].sum())==1991; print('model_predictions.csv OK', p.shape)"
+          python -c "import pandas as pd; r=pd.read_csv('reports/model_results.csv'); assert r['Split'].str.contains('70/30').sum()==10, r['Split'].tolist(); assert (~r['Split'].str.contains('70/30')).sum()==3; print('model_results.csv OK', len(r), 'rows (3 preserved 80/20 + 10 70/30)')"
