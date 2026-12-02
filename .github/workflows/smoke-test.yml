@@ -20,6 +20,11 @@ jobs:
         run: python scripts/validate_sql.py
       - name: Smoke test (data loading, features, SQL 01-05, model)
         run: python scripts/smoke_test.py
+      - name: Snapshot committed reports (for the drift check after regeneration)
+        run: |
+          mkdir -p /tmp/committed_reports
+          cp reports/*.csv /tmp/committed_reports/
+          ls /tmp/committed_reports
       - name: Run notebook 01 (EDA, regenerates credit_features.csv)
         run: |
           jupyter nbconvert --to notebook --execute notebooks/01_eda.ipynb \
@@ -41,6 +46,11 @@ jobs:
           test -f reports/model_results.csv
           test -f reports/model_predictions.csv
           test -f reports/confusion_matrix.csv
+          test -f reports/calibration_table.csv
           python -c "import pandas as pd; f=pd.read_csv('data/processed/credit_features.csv'); assert f.shape==(30000,36), f.shape; print('credit_features.csv OK', f.shape)"
-          python -c "import pandas as pd; p=pd.read_csv('reports/model_predictions.csv'); assert p.shape==(9000,12), p.shape; assert int(p['y_true'].sum())==1991; print('model_predictions.csv OK', p.shape)"
-          python -c "import pandas as pd; r=pd.read_csv('reports/model_results.csv'); assert r['Split'].str.contains('70/30').sum()==10, r['Split'].tolist(); assert (~r['Split'].str.contains('70/30')).sum()==3; print('model_results.csv OK', len(r), 'rows (3 preserved 80/20 + 10 70/30)')"
+          python -c "import pandas as pd; p=pd.read_csv('reports/model_predictions.csv'); assert p.shape==(9000,13), p.shape; assert int(p['y_true'].sum())==1991; print('model_predictions.csv OK', p.shape)"
+          python -c "import pandas as pd; r=pd.read_csv('reports/model_results.csv'); assert r['Split'].str.contains('70/30').sum()==11, r['Split'].tolist(); assert (~r['Split'].str.contains('70/30')).sum()==3; print('model_results.csv OK', len(r), 'rows (3 preserved 80/20 + 11 70/30 incl. calibrated)')"
+      - name: Model validation (recompute metrics, calibration, stress test; fails the job on any FAIL)
+        run: python scripts/validate_models.py
+      - name: Output drift check (regenerated reports vs committed snapshot)
+        run: python scripts/check_output_drift.py /tmp/committed_reports reports

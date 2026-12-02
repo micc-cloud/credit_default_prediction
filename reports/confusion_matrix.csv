@@ -1,6 +1,6 @@
 Model,TN,FP,FN,TP
 Logistic regression (baseline),6628,381,1282,709
 Logistic regression (class_weight=balanced),5613,1396,815,1176
-Random Forest,6212,797,1017,974
-HistGradientBoosting,5630,1379,777,1214
+Random Forest,6623,386,1292,699
+HistGradientBoosting,5662,1347,777,1214
 XGBoost,5640,1369,772,1219
