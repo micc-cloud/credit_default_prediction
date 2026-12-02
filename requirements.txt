@@ -3,6 +3,15 @@
 # smoke test actually use. scikit-learn >= 1.5 is required:
 # OneHotEncoder(drop="first", sparse_output=False) and
 # SimpleImputer inside a Pipeline are used in notebook 02.
+#
+# Version policy (model-review remediation R-02): the reference
+# environment is GitHub Actions (ubuntu, Python 3.12). Committed outputs
+# (notebook results, reports/*.csv) are generated with scikit-learn
+# 1.6.1, the reference resolution of the >=1.5,<1.7 range below; CI is
+# the reference environment. Notebook 03 asserts the scikit-learn
+# version is in [1.5, 1.7) before generating anything. To reproduce
+# locally: create a venv, `pip install -r requirements.txt`, then
+# `pip install scikit-learn==1.6.1`.
 # No Excel reader is needed: the canonical raw file is TSV
 # (see README.md, Dataset section), so python-calamine / xlrd are
 # intentionally NOT listed here.
