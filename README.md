@@ -48,7 +48,12 @@ credit-default-project/
 │   ├── validate_sql.py               # Enforceable SQL 01-05 validation (exits non-zero on FAIL)
 │   ├── smoke_test.py                 # Data, features, SQL 01-05 and model smoke test
 │   ├── validate_models.py            # Recompute model metrics/calibration + synthetic stress test (exits non-zero on FAIL)
-│   └── check_output_drift.py         # Regenerated-vs-committed reports drift check (CI)
+│   ├── check_output_drift.py         # Regenerated-vs-committed reports drift check (CI)
+│   └── prepare_powerbi_data.py       # Build powerbi/data tables with reconciliation asserts (CI)
+├── powerbi/
+│   ├── data/                         # customers / predictions / model_results_long / threshold_table (generated)
+│   ├── measures.dax                  # DAX measures incl. What-if threshold parameter
+│   └── report-spec.md                # Three-page report specification with check numbers
 ├── docs/
 │   └── project-notes.md              # Repository-local project notes
 ├── .github/workflows/smoke-test.yml  # CI: SQL validation + smoke test + all three notebooks
@@ -63,6 +68,7 @@ credit-default-project/
 2. Validate the SQL layer: `python scripts/validate_sql.py` — runs the full pipeline 01 → 05 in a fresh DuckDB file and asserts all 43 checks in `05_validation.sql` pass (including the SQL/pandas reconciliation, 0 mismatches), exiting non-zero on any failure. The same validator runs in CI.
 3. Run the notebooks in order: `01_eda.ipynb` → `02_baseline_logistic.ipynb` → `03_tree_models.ipynb` (Restart & Run All). No manual download is needed: a clean clone already contains the tracked TSV raw file, and the notebooks load it directly. Paths are resolved automatically to the project root. Order matters for the reports: notebook 02 regenerates `reports/model_results.csv` with the 80/20 rows, and notebook 03 then appends its labelled 70/30 rows and the calibrated-champion row (re-running notebook 03 replaces its own rows rather than duplicating them).
 4. Validate the model outputs: `python scripts/validate_models.py` — recomputes every final-test metric, the confusion matrices and the calibration statistics from the exported CSVs, checks them against `reports/model_results.csv`, and runs a synthetic direction stress test (high-delay scenarios must score higher than no-delay scenarios). Exits non-zero on any failure; the same validator runs in CI, followed by an output-drift check (`scripts/check_output_drift.py`) that compares the regenerated reports against the committed ones.
+5. Build the Power BI data layer: `python scripts/prepare_powerbi_data.py` — generates `powerbi/data/` (customers with EDA-consistent groupings, predictions with score deciles, long-format model results, and a 0.05–0.95 threshold table on the calibrated probability), asserting every total against its source CSV. Then follow `powerbi/report-spec.md` (data model, DAX measures in `powerbi/measures.dax`, per-visual check numbers) to build the three-page report.
 
 ## Environment / Platform
 
@@ -91,5 +97,5 @@ credit-default-project/
 - [x] Model-review remediation: uncalibrated outputs renamed to risk scores; champion calibrated (isotonic, training data only) with Brier/log-loss reporting; extended metric set (PR-AUC, F1, balanced accuracy, specificity, flag rate); paired-bootstrap confidence intervals; `scripts/validate_models.py` + CI output-drift check; outputs regenerated in the reference environment (scikit-learn 1.6.1)
 - [x] SQL `01_create_raw.sql` to `03_clean.sql` plus `sql/README.md`: done and tested (30,000 rows, default rate 22.12%)
 - [x] SQL `04_features.sql`, `05_validation.sql` and `run_all.sql`: done and validated — full pipeline 01 → 05 runs in CI, all 43 checks pass, SQL/pandas reconciliation 0 mismatches
-- [ ] Three-page Power BI dashboard (reading `credit_features.csv` and `model_results.csv`)
+- [x] Three-page Power BI report built in Power BI Service from `powerbi/data/` (P1 portfolio overview, P2 repayment behaviour and risk, P3 model performance + threshold explorer with the approved three-zone policy: Pass < 0.14 / Watchlist 0.14–0.50 / Flag ≥ 0.50 on calibrated probabilities); build specification with per-visual check numbers in `powerbi/report-spec.md`, DAX measures in `powerbi/measures.dax`, PDF export in `powerbi/`. Public publish link follows in the final polish stage
 - [ ] Final README polish (results section updated from the regenerated `reports/model_results.csv`)

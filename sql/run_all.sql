@@ -3,10 +3,8 @@
 -- Project: Credit Card Default Prediction
 -- Dialect: DuckDB
 -- Approval: SQL technical proposal v2 approved by the user on 2026-11-25 23:12.
---           The files this runs (04_features.sql, 05_validation.sql) still
---           need Jensen's review and the user's approval to count as
---           complete (original approval gate — the overnight exemption of
---           2026-11-26 00:13 covered Part 1 only, not 04–05).
+--           All five files are complete and merged to main (PR #3,
+--           merge commit 38eea3c2).
 --
 -- Usage (DuckDB CLI, from the project root):
 --   duckdb data/credit_default.duckdb < sql/run_all.sql
@@ -14,11 +12,9 @@
 --
 --   The .read paths below are relative to the project root. Do not run this
 --   file from inside the sql/ directory; the paths will not resolve.
---   There is no DuckDB CLI binary on the dev machine used to write these
---   files, so run_all.sql itself was verified by executing the same five
---   files in the same order through the DuckDB Python module (see the
---   Neon 04–05 completion report); the .read lines were checked to point
---   at existing files. Verify again with the CLI before first real use.
+--   Verified end-to-end with the DuckDB CLI v1.5.6 on 2026-12-02 (exit 0,
+--   all 43 validation checks PASS, fail_count 0, three tables at 30,000
+--   rows each); scripts/validate_sql.py re-runs the same pipeline in CI.
 --
 -- What runs, in order:
 --   01_create_raw.sql      — build credit_raw from data/interim/credit_raw.csv

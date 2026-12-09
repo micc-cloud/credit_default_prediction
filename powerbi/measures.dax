@@ -1,0 +1,248 @@
+// ============================================================================
+// Power BI measures — Credit Card Default Prediction (Stage 3)
+// ============================================================================
+// Tables expected in the model (import from powerbi/data/):
+//   customers, predictions, model_results_long, threshold_table
+// Relationship: predictions[ID] (many) -> customers[ID] (one),
+//   cross-filter direction: Both (so the P3 high-risk table can show
+//   customer attributes for flagged test clients).
+//
+// Two calculated tables must be created first (Modeling > New table, or
+// Modeling > New parameter for the threshold):
+//
+//   Threshold = GENERATESERIES(0.05, 0.95, 0.01)
+//       What-if parameter. Add a slicer on Threshold[Threshold], single
+//       select, default 0.5. Every P3 threshold measure below reads it
+//       through [Threshold Value].
+//
+//   Month =
+//       DATATABLE(
+//           "MonthOffset", INTEGER,
+//           "MonthLabel", STRING,
+//           "MonthSort", INTEGER,
+//           {
+//               {0, "Sep 2005", 6},
+//               {1, "Aug 2005", 5},
+//               {2, "Jul 2005", 4},
+//               {3, "Jun 2005", 3},
+//               {4, "May 2005", 2},
+//               {5, "Apr 2005", 1}
+//           }
+//       )
+//       MonthOffset counts back from the most recent month (Sep 2005 =
+//       PAY_0). Sort Month[MonthLabel] by Month[MonthSort] so the trend
+//       reads Apr -> Sep.
+//
+// Formatting: set Default Rate / Recall / Precision / F1 Score / Flag Rate /
+// Predicted Default Rate / Pct Clients Delayed to Percentage (1-2 decimals);
+// Avg Credit Limit to whole number with thousands separator; Lift to 2
+// decimals. Grouping columns (limit_quartile, utilisation_band, age_band,
+// max_delay_group, pay_ratio_band) must use "Sort by column" with their
+// *_sort companions from customers.csv.
+// ============================================================================
+
+
+// ----------------------------------------------------------------------------
+// P1 / P2 — customers
+// ----------------------------------------------------------------------------
+
+Total Customers =
+COUNTROWS ( customers )
+
+Defaults =
+SUM ( customers[default_payment_next_month] )
+
+// Works in every grouped visual on P1/P2: the filter context supplies the
+// group (limit quartile, education, age band, delay group, ...).
+Default Rate =
+DIVIDE ( [Defaults], [Total Customers] )
+
+Avg Credit Limit =
+AVERAGE ( customers[LIMIT_BAL] )
+
+Avg Age =
+AVERAGE ( customers[AGE] )
+
+// P2 delay trend (Month dimension above). Each offset maps to one PAY_
+// column converted to delay months in src/features.py.
+Avg Delay Months =
+SWITCH (
+    SELECTEDVALUE ( Month[MonthOffset] ),
+    0, AVERAGE ( customers[pay_0_delay_months] ),
+    1, AVERAGE ( customers[pay_2_delay_months] ),
+    2, AVERAGE ( customers[pay_3_delay_months] ),
+    3, AVERAGE ( customers[pay_4_delay_months] ),
+    4, AVERAGE ( customers[pay_5_delay_months] ),
+    5, AVERAGE ( customers[pay_6_delay_months] )
+)
+
+Pct Clients Delayed =
+SWITCH (
+    SELECTEDVALUE ( Month[MonthOffset] ),
+    0, DIVIDE ( COUNTROWS ( FILTER ( customers, customers[pay_0_delay_months] >= 1 ) ), COUNTROWS ( customers ) ),
+    1, DIVIDE ( COUNTROWS ( FILTER ( customers, customers[pay_2_delay_months] >= 1 ) ), COUNTROWS ( customers ) ),
+    2, DIVIDE ( COUNTROWS ( FILTER ( customers, customers[pay_3_delay_months] >= 1 ) ), COUNTROWS ( customers ) ),
+    3, DIVIDE ( COUNTROWS ( FILTER ( customers, customers[pay_4_delay_months] >= 1 ) ), COUNTROWS ( customers ) ),
+    4, DIVIDE ( COUNTROWS ( FILTER ( customers, customers[pay_5_delay_months] >= 1 ) ), COUNTROWS ( customers ) ),
+    5, DIVIDE ( COUNTROWS ( FILTER ( customers, customers[pay_6_delay_months] >= 1 ) ), COUNTROWS ( customers ) )
+)
+
+
+// ----------------------------------------------------------------------------
+// P3 — predictions (champion calibrated probability, What-if threshold)
+// ----------------------------------------------------------------------------
+
+Threshold Value =
+SELECTEDVALUE ( Threshold[Threshold], 0.5 )
+
+Test Customers =
+COUNTROWS ( predictions )
+
+Test Defaults =
+SUM ( predictions[y_true] )
+
+Test Default Rate =
+DIVIDE ( [Test Defaults], [Test Customers] )
+
+TP =
+COUNTROWS (
+    FILTER (
+        predictions,
+        predictions[calibrated_probability_hist_gradient_boosting] >= [Threshold Value]
+            && predictions[y_true] = 1
+    )
+)
+
+FP =
+COUNTROWS (
+    FILTER (
+        predictions,
+        predictions[calibrated_probability_hist_gradient_boosting] >= [Threshold Value]
+            && predictions[y_true] = 0
+    )
+)
+
+FN =
+COUNTROWS (
+    FILTER (
+        predictions,
+        predictions[calibrated_probability_hist_gradient_boosting] < [Threshold Value]
+            && predictions[y_true] = 1
+    )
+)
+
+TN =
+COUNTROWS (
+    FILTER (
+        predictions,
+        predictions[calibrated_probability_hist_gradient_boosting] < [Threshold Value]
+            && predictions[y_true] = 0
+    )
+)
+
+Flagged Clients =
+[TP] + [FP]
+
+// Share of test clients flagged as predicted defaults at the current
+// threshold. Identical to Flag Rate by construction; kept under both names
+// because the report uses "Predicted Default Rate" on the KPI card and
+// "Flag Rate" in the threshold explorer.
+Predicted Default Rate =
+DIVIDE ( [Flagged Clients], [Test Customers] )
+
+Flag Rate =
+[Predicted Default Rate]
+
+Recall =
+DIVIDE ( [TP], [TP] + [FN] )
+
+Precision =
+DIVIDE ( [TP], [TP] + [FP] )
+
+F1 Score =
+DIVIDE ( 2 * [Precision] * [Recall], [Precision] + [Recall] )
+
+Accuracy (threshold) =
+DIVIDE ( [TP] + [TN], [Test Customers] )
+
+Avg Calibrated Probability =
+AVERAGE ( predictions[calibrated_probability_hist_gradient_boosting] )
+
+// Cost of the current operating point if a missed default (FN) costs
+// 1x / 5x / 10x a false alarm (FP). Compare against threshold_table
+// markers: cost-optimal thresholds are 0.55 (1:1), 0.14 (5:1) and
+// 0.09 (10:1) — close to the calibrated-probability theory 1/(1+r).
+Total Cost 1to1 =
+[FP] + [FN]
+
+Total Cost 5to1 =
+[FP] + 5 * [FN]
+
+Total Cost 10to1 =
+[FP] + 10 * [FN]
+
+// Decile lift: default rate in the current decile over the overall test
+// default rate. Use with predictions[score_decile_label] on the axis
+// (sort by predictions[score_decile], D1 = highest risk).
+Lift =
+DIVIDE (
+    [Test Default Rate],
+    CALCULATE ( [Test Default Rate], ALL ( predictions[score_decile] ) )
+)
+
+// Share of all test defaults captured by deciles up to and including the
+// current one (D1 = riskiest 10%). D1+D2 should read 51.13%.
+Cumulative Default Capture =
+DIVIDE (
+    CALCULATE (
+        [Test Defaults],
+        FILTER (
+            ALL ( predictions[score_decile] ),
+            predictions[score_decile] <= MAX ( predictions[score_decile] )
+        )
+    ),
+    CALCULATE ( [Test Defaults], ALL ( predictions[score_decile] ) )
+)
+
+// Row-level flag for the high-risk client table: add as a visual-level
+// filter (Is Flagged = 1) so the table follows the threshold slicer.
+Is Flagged =
+IF (
+    MAX ( predictions[calibrated_probability_hist_gradient_boosting] ) >= [Threshold Value],
+    1,
+    0
+)
+
+
+// ----------------------------------------------------------------------------
+// P3 — three-zone policy (user-approved 2026-12-03)
+// ----------------------------------------------------------------------------
+// Zones are precomputed in predictions[risk_zone] from the calibrated
+// probability: Pass < 0.14 (standard monitoring), Watchlist 0.14-0.50
+// (enhanced monitoring / limit review; 0.14 is the 5:1 cost-optimal
+// threshold), Flag >= 0.50 (action). Sort risk_zone by risk_zone_sort
+// ascending (Pass -> Watchlist -> Flag). Test Customers / Test Defaults /
+// Test Default Rate already work grouped by zone; the measure below gives
+// each zone's share of all test defaults. Expected at build time:
+// Pass 4,070 clients / 8.3% default rate / 17.0% of defaults; Watchlist
+// 3,866 / 24.3% / 47.2%; Flag 1,064 / 67.0% / 35.8%.
+
+Share of Defaults =
+DIVIDE (
+    [Test Defaults],
+    CALCULATE ( [Test Defaults], ALL ( predictions[risk_zone] ) )
+)
+
+
+// ----------------------------------------------------------------------------
+// P3 — model comparison (model_results_long)
+// ----------------------------------------------------------------------------
+// Use in a Matrix with model_results_long[Model] on rows and
+// model_results_long[Metric] on columns, filtered to one Split at a time
+// (e.g. Split contains "70/30" for the Week 2 comparison; the calibrated
+// champion is its own Model value, "HistGradientBoosting (calibrated,
+// isotonic)"). Values are precomputed in Python — this measure only picks
+// the cell value up.
+
+Metric Value =
+SELECTEDVALUE ( model_results_long[Value] )
