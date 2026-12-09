@@ -22,9 +22,10 @@ jobs:
         run: python scripts/smoke_test.py
       - name: Snapshot committed reports (for the drift check after regeneration)
         run: |
-          mkdir -p /tmp/committed_reports
+          mkdir -p /tmp/committed_reports /tmp/committed_powerbi
           cp reports/*.csv /tmp/committed_reports/
-          ls /tmp/committed_reports
+          cp powerbi/data/*.csv /tmp/committed_powerbi/
+          ls /tmp/committed_reports /tmp/committed_powerbi
       - name: Run notebook 01 (EDA, regenerates credit_features.csv)
         run: |
           jupyter nbconvert --to notebook --execute notebooks/01_eda.ipynb \
@@ -52,5 +53,7 @@ jobs:
           python -c "import pandas as pd; r=pd.read_csv('reports/model_results.csv'); assert r['Split'].str.contains('70/30').sum()==11, r['Split'].tolist(); assert (~r['Split'].str.contains('70/30')).sum()==3; print('model_results.csv OK', len(r), 'rows (3 preserved 80/20 + 11 70/30 incl. calibrated)')"
       - name: Model validation (recompute metrics, calibration, stress test; fails the job on any FAIL)
         run: python scripts/validate_models.py
-      - name: Output drift check (regenerated reports vs committed snapshot)
-        run: python scripts/check_output_drift.py /tmp/committed_reports reports
+      - name: Prepare Power BI data layer (regenerates powerbi/data, asserts reconciliations)
+        run: python scripts/prepare_powerbi_data.py
+      - name: Output drift check (regenerated reports + Power BI data vs committed snapshot)
+        run: python scripts/check_output_drift.py /tmp/committed_reports reports /tmp/committed_powerbi powerbi/data
