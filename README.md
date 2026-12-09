@@ -18,13 +18,21 @@ UCI "Default of Credit Card Clients" dataset (Taiwan credit card clients, April�
 
 Three-page report built in Power BI Service on the validated data layer in `powerbi/data/`:
 
-- **Live report:** https://app.powerbi.com/groups/me/reports/98b701a8-ed4f-49b9-8b12-879f87c313fa (Power BI sign-in required)
+- **Live report (public, no sign-in needed):** https://app.powerbi.com/view?r=eyJrIjoiNzExODZlNTgtODEyYy00Y2NkLWE4MTEtOTRlMTQ3YzhlMTMzIiwidCI6IjZjMWQ0MTUyLTM5ZDAtNDRjYS04OGQ5LWI4ZDZkZGNhMDcwOCIsImMiOjEwfQ%3D%3D
 - **PDF export:** [`powerbi/Credit_Card_Default_Prediction.pdf`](powerbi/Credit_Card_Default_Prediction.pdf)
 - **P1 Portfolio overview** — who defaults most, before any modelling (30,000 clients; lowest credit-limit quartile defaults at 31.8% vs 14.0% in the highest)
 - **P2 Repayment behaviour and risk** — delay is the dominant signal (worst delay 3+ months: 62.9% default rate vs 11.7% with no delay)
 - **P3 Model performance + threshold explorer** — champion vs four candidates, calibration, an interactive threshold explorer on calibrated probabilities, and the approved three-zone policy (Pass < 0.14 / Watchlist 0.14–0.50 / Flag ≥ 0.50)
 
 Build specification with per-visual check numbers: `powerbi/report-spec.md`; DAX measures: `powerbi/measures.dax`. Every figure in the report reconciles to the CSVs in `powerbi/data/`, which CI regenerates and drift-checks on every push.
+
+**How to read it (2 minutes):** start on P1 for the portfolio picture (who defaults most), move to P2 for the behavioural evidence behind the model (delay dominates), then P3 — drag the threshold slicer and watch recall, precision and total cost trade off; the three-zone chart shows why the Watchlist (0.14–0.50), holding 47.2% of all defaults, matters as much as the Flag zone.
+
+![P1 — Portfolio overview](powerbi/screenshots/p1-portfolio-overview.png)
+
+![P2 — Repayment behaviour and risk](powerbi/screenshots/p2-repayment-behaviour.png)
+
+![P3 — Model performance + threshold explorer](powerbi/screenshots/p3-model-performance.png)
 
 ## File structure
 
@@ -108,4 +116,4 @@ credit-default-project/
 - [x] **Stage 1 — SQL data layer** (Week 1): `01_create_raw.sql` → `05_validation.sql` + `run_all.sql`; 43 zero-tolerance checks incl. SQL/pandas reconciliation, all enforced in CI
 - [x] **Stage 2 — Tree models + model-review remediation** (Week 2): five candidates on a 70/30 split, champion HistGradientBoosting selected by CV AUC; isotonic calibration (Brier 0.1788 → 0.1351); paired-bootstrap ΔAUC CI reported; `scripts/validate_models.py` + CI drift check; outputs regenerated in the reference environment (scikit-learn 1.6.1)
 - [x] **Stage 3 — Power BI report** (Week 3, pushed 2026-12-09): three-page report (P1 overview, P2 repayment behaviour, P3 model performance + threshold explorer with the three-zone policy Pass < 0.14 / Watchlist 0.14–0.50 / Flag ≥ 0.50); live link and PDF in the Power BI section above; CI regenerates `powerbi/data/` and drift-checks it on every push
-- [ ] **Stage 4 — Final polish** (Week 4, deadline 2026-12-24): public report link, final README pass (screenshots, demo flow, results refresh), interview talking points, fresh-clone verification
+- [ ] **Stage 4 — Final polish** (Week 4, in progress; deadline 2026-12-24): public report link live (publish-to-web, verified signed-out with a working threshold slicer), screenshots and reading guide added above; remaining: fresh-clone verification and final sign-off
