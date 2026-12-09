@@ -14,6 +14,18 @@ UCI "Default of Credit Card Clients" dataset (Taiwan credit card clients, April�
 - The tracked file was renamed from `.xls` to `.tsv` to match its actual format; the old `.xls` name has been removed from the repository (the data itself was not deleted).
 - Processed file `data/processed/credit_features.csv` is included in this repo (36 columns: the 34 columns from notebook 01 plus the two denominator flags `pay_ratio_1_denominator_le_0` and `pay_ratio_avg_denominator_le_0`; see `src/features.py`)
 
+## Power BI report
+
+Three-page report built in Power BI Service on the validated data layer in `powerbi/data/`:
+
+- **Live report:** https://app.powerbi.com/groups/me/reports/98b701a8-ed4f-49b9-8b12-879f87c313fa (Power BI sign-in required)
+- **PDF export:** [`powerbi/Credit_Card_Default_Prediction.pdf`](powerbi/Credit_Card_Default_Prediction.pdf)
+- **P1 Portfolio overview** — who defaults most, before any modelling (30,000 clients; lowest credit-limit quartile defaults at 31.8% vs 14.0% in the highest)
+- **P2 Repayment behaviour and risk** — delay is the dominant signal (worst delay 3+ months: 62.9% default rate vs 11.7% with no delay)
+- **P3 Model performance + threshold explorer** — champion vs four candidates, calibration, an interactive threshold explorer on calibrated probabilities, and the approved three-zone policy (Pass < 0.14 / Watchlist 0.14–0.50 / Flag ≥ 0.50)
+
+Build specification with per-visual check numbers: `powerbi/report-spec.md`; DAX measures: `powerbi/measures.dax`. Every figure in the report reconciles to the CSVs in `powerbi/data/`, which CI regenerates and drift-checks on every push.
+
 ## File structure
 
 ```
@@ -53,7 +65,8 @@ credit-default-project/
 ├── powerbi/
 │   ├── data/                         # customers / predictions / model_results_long / threshold_table (generated)
 │   ├── measures.dax                  # DAX measures incl. What-if threshold parameter
-│   └── report-spec.md                # Three-page report specification with check numbers
+│   ├── report-spec.md                # Three-page report specification with check numbers
+│   └── Credit_Card_Default_Prediction.pdf  # PDF export of the three-page report
 ├── docs/
 │   └── project-notes.md              # Repository-local project notes
 ├── .github/workflows/smoke-test.yml  # CI: SQL validation + smoke test + all three notebooks
@@ -90,12 +103,9 @@ credit-default-project/
 - Intentional change vs the previous test metrics (2026-11-25: balanced AUC 0.7486, recall 0.5848, precision 0.4491, accuracy 0.7495): AUC +0.0053, precision +0.0064, recall −0.0030, accuracy +0.0042. The change comes from the corrected methodology — the two denominator flags are now model features, the imputer is fitted on training data only, and one-hot encoding drops the reference category. The underlying data and split are unchanged (30,000 rows, 6,636 defaults, same 80/20 split).
 - Coefficients are conditional associations relative to each variable's reference category (`OneHotEncoder(drop="first")`), not independent causal effects. Delay features are strongly correlated, so individual coefficients are unstable: `consecutive_delay` can carry a negative coefficient even though delay itself raises default risk, because `delay_months_cnt` and related fields already carry most of that signal. Do not describe a single coefficient as "changing this one thing by itself causes this change in default risk".
 
-## Next steps (following the four-week plan in `docs/project-notes.md`)
+## Progress (four-week plan in `docs/project-notes.md`; updated at every stage push)
 
-- [x] First draft of `reports/findings.md`: five key findings, each tied to a notebook 01/03 figure, no causal claims
-- [x] `03_tree_models.ipynb`: Random Forest, HistGradientBoosting and XGBoost compared against both logistic candidates on a 70/30 split; champion HistGradientBoosting selected by CV AUC (outright, no tie-break needed); test predictions and confusion matrices exported for Power BI
-- [x] Model-review remediation: uncalibrated outputs renamed to risk scores; champion calibrated (isotonic, training data only) with Brier/log-loss reporting; extended metric set (PR-AUC, F1, balanced accuracy, specificity, flag rate); paired-bootstrap confidence intervals; `scripts/validate_models.py` + CI output-drift check; outputs regenerated in the reference environment (scikit-learn 1.6.1)
-- [x] SQL `01_create_raw.sql` to `03_clean.sql` plus `sql/README.md`: done and tested (30,000 rows, default rate 22.12%)
-- [x] SQL `04_features.sql`, `05_validation.sql` and `run_all.sql`: done and validated — full pipeline 01 → 05 runs in CI, all 43 checks pass, SQL/pandas reconciliation 0 mismatches
-- [x] Three-page Power BI report built in Power BI Service from `powerbi/data/` (P1 portfolio overview, P2 repayment behaviour and risk, P3 model performance + threshold explorer with the approved three-zone policy: Pass < 0.14 / Watchlist 0.14–0.50 / Flag ≥ 0.50 on calibrated probabilities); build specification with per-visual check numbers in `powerbi/report-spec.md`, DAX measures in `powerbi/measures.dax`, PDF export in `powerbi/`. Public publish link follows in the final polish stage
-- [ ] Final README polish (results section updated from the regenerated `reports/model_results.csv`)
+- [x] **Stage 1 — SQL data layer** (Week 1): `01_create_raw.sql` → `05_validation.sql` + `run_all.sql`; 43 zero-tolerance checks incl. SQL/pandas reconciliation, all enforced in CI
+- [x] **Stage 2 — Tree models + model-review remediation** (Week 2): five candidates on a 70/30 split, champion HistGradientBoosting selected by CV AUC; isotonic calibration (Brier 0.1788 → 0.1351); paired-bootstrap ΔAUC CI reported; `scripts/validate_models.py` + CI drift check; outputs regenerated in the reference environment (scikit-learn 1.6.1)
+- [x] **Stage 3 — Power BI report** (Week 3, pushed 2026-12-09): three-page report (P1 overview, P2 repayment behaviour, P3 model performance + threshold explorer with the three-zone policy Pass < 0.14 / Watchlist 0.14–0.50 / Flag ≥ 0.50); live link and PDF in the Power BI section above; CI regenerates `powerbi/data/` and drift-checks it on every push
+- [ ] **Stage 4 — Final polish** (Week 4, deadline 2026-12-24): public report link, final README pass (screenshots, demo flow, results refresh), interview talking points, fresh-clone verification
