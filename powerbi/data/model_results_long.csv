@@ -1,0 +1,89 @@
+Model,Split,Metric,Value
+HistGradientBoosting,"CV (train only, 5-fold, 70/30 split)",AUC,0.7848708963099739
+HistGradientBoosting,"CV (train only, 5-fold, 70/30 split)",Accuracy,0.7625714285714287
+HistGradientBoosting,"CV (train only, 5-fold, 70/30 split)",Precision (default),0.4723391476105795
+HistGradientBoosting,"CV (train only, 5-fold, 70/30 split)",Recall (default),0.6279870828848224
+HistGradientBoosting,"Final test (selected model only, 70/30 split)",AUC,0.7773666762236312
+HistGradientBoosting,"Final test (selected model only, 70/30 split)",Accuracy,0.764
+HistGradientBoosting,"Final test (selected model only, 70/30 split)",Balanced accuracy,0.7087811831799239
+HistGradientBoosting,"Final test (selected model only, 70/30 split)",F1,0.5333919156414763
+HistGradientBoosting,"Final test (selected model only, 70/30 split)",Flag rate,0.2845555555555555
+HistGradientBoosting,"Final test (selected model only, 70/30 split)",PR-AUC,0.5510681279201262
+HistGradientBoosting,"Final test (selected model only, 70/30 split)",Precision (default),0.4740335806325654
+HistGradientBoosting,"Final test (selected model only, 70/30 split)",Recall (default),0.6097438473129081
+HistGradientBoosting,"Final test (selected model only, 70/30 split)",Specificity,0.8078185190469397
+"HistGradientBoosting (calibrated, isotonic)","Final test (calibrated champion, 70/30 split)",AUC,0.7793531083913852
+"HistGradientBoosting (calibrated, isotonic)","Final test (calibrated champion, 70/30 split)",Accuracy,0.819
+"HistGradientBoosting (calibrated, isotonic)","Final test (calibrated champion, 70/30 split)",Balanced accuracy,0.6540165156100154
+"HistGradientBoosting (calibrated, isotonic)","Final test (calibrated champion, 70/30 split)",Brier,0.1350845349478485
+"HistGradientBoosting (calibrated, isotonic)","Final test (calibrated champion, 70/30 split)",F1,0.4667757774140753
+"HistGradientBoosting (calibrated, isotonic)","Final test (calibrated champion, 70/30 split)",Flag rate,0.1182222222222222
+"HistGradientBoosting (calibrated, isotonic)","Final test (calibrated champion, 70/30 split)",Log loss,0.4294163469795066
+"HistGradientBoosting (calibrated, isotonic)","Final test (calibrated champion, 70/30 split)",PR-AUC,0.5521811545982299
+"HistGradientBoosting (calibrated, isotonic)","Final test (calibrated champion, 70/30 split)",Precision (default),0.6701127819548872
+"HistGradientBoosting (calibrated, isotonic)","Final test (calibrated champion, 70/30 split)",Recall (default),0.3581115017579106
+"HistGradientBoosting (calibrated, isotonic)","Final test (calibrated champion, 70/30 split)",Specificity,0.9499215294621202
+Logistic regression (baseline),"CV (train only, 5-fold)",AUC,0.7692246288399742
+Logistic regression (baseline),"CV (train only, 5-fold)",Accuracy,0.8184583333333333
+Logistic regression (baseline),"CV (train only, 5-fold)",Precision (default),0.6605241193652714
+Logistic regression (baseline),"CV (train only, 5-fold)",Recall (default),0.3691858762387046
+Logistic regression (baseline),"CV (train only, 5-fold, 70/30 split)",AUC,0.7695587902824805
+Logistic regression (baseline),"CV (train only, 5-fold, 70/30 split)",Accuracy,0.8191904761904762
+Logistic regression (baseline),"CV (train only, 5-fold, 70/30 split)",Precision (default),0.66242884067341
+Logistic regression (baseline),"CV (train only, 5-fold, 70/30 split)",Recall (default),0.3733046286329386
+Logistic regression (baseline),"Final test (comparison, 70/30 split)",AUC,0.7592978146272293
+Logistic regression (baseline),"Final test (comparison, 70/30 split)",Accuracy,0.8152222222222222
+Logistic regression (baseline),"Final test (comparison, 70/30 split)",Balanced accuracy,0.6508718896899366
+Logistic regression (baseline),"Final test (comparison, 70/30 split)",F1,0.4602401817591691
+Logistic regression (baseline),"Final test (comparison, 70/30 split)",Flag rate,0.1211111111111111
+Logistic regression (baseline),"Final test (comparison, 70/30 split)",PR-AUC,0.523590548036639
+Logistic regression (baseline),"Final test (comparison, 70/30 split)",Precision (default),0.6504587155963303
+Logistic regression (baseline),"Final test (comparison, 70/30 split)",Recall (default),0.3561024610748368
+Logistic regression (baseline),"Final test (comparison, 70/30 split)",Specificity,0.9456413183050364
+Logistic regression (class_weight=balanced),"CV (train only, 5-fold)",AUC,0.7700238716818826
+Logistic regression (class_weight=balanced),"CV (train only, 5-fold)",Accuracy,0.7612916666666667
+Logistic regression (class_weight=balanced),"CV (train only, 5-fold)",Precision (default),0.4698604688077902
+Logistic regression (class_weight=balanced),"CV (train only, 5-fold)",Recall (default),0.6125467037989603
+Logistic regression (class_weight=balanced),"CV (train only, 5-fold, 70/30 split)",AUC,0.7707249242207099
+Logistic regression (class_weight=balanced),"CV (train only, 5-fold, 70/30 split)",Accuracy,0.76
+Logistic regression (class_weight=balanced),"CV (train only, 5-fold, 70/30 split)",Precision (default),0.4675794268236762
+Logistic regression (class_weight=balanced),"CV (train only, 5-fold, 70/30 split)",Recall (default),0.6133476856835307
+Logistic regression (class_weight=balanced),"Final test (comparison, 70/30 split)",AUC,0.7611894773448703
+Logistic regression (class_weight=balanced),"Final test (comparison, 70/30 split)",Accuracy,0.7543333333333333
+Logistic regression (class_weight=balanced),"Final test (comparison, 70/30 split)",Balanced accuracy,0.6957427341570381
+Logistic regression (class_weight=balanced),"Final test (comparison, 70/30 split)",F1,0.5154503616042078
+Logistic regression (class_weight=balanced),"Final test (comparison, 70/30 split)",Flag rate,0.2857777777777778
+Logistic regression (class_weight=balanced),"Final test (comparison, 70/30 split)",PR-AUC,0.5235775930487191
+Logistic regression (class_weight=balanced),"Final test (comparison, 70/30 split)",Precision (default),0.4572317262830482
+Logistic regression (class_weight=balanced),"Final test (comparison, 70/30 split)",Recall (default),0.5906579608237067
+Logistic regression (class_weight=balanced),"Final test (comparison, 70/30 split)",Specificity,0.8008275074903696
+Logistic regression (class_weight=balanced),Final test (selected model only),AUC,0.753879450823898
+Logistic regression (class_weight=balanced),Final test (selected model only),Accuracy,0.7536666666666667
+Logistic regression (class_weight=balanced),Final test (selected model only),Precision (default),0.455457227138643
+Logistic regression (class_weight=balanced),Final test (selected model only),Recall (default),0.5817633760361718
+Random Forest,"CV (train only, 5-fold, 70/30 split)",AUC,0.7685740790895231
+Random Forest,"CV (train only, 5-fold, 70/30 split)",Accuracy,0.8180952380952382
+Random Forest,"CV (train only, 5-fold, 70/30 split)",Precision (default),0.6600700416462072
+Random Forest,"CV (train only, 5-fold, 70/30 split)",Recall (default),0.3662002152852529
+Random Forest,"Final test (comparison, 70/30 split)",AUC,0.7621934960711703
+Random Forest,"Final test (comparison, 70/30 split)",Accuracy,0.8135555555555556
+Random Forest,"Final test (comparison, 70/30 split)",Balanced accuracy,0.6480039045730039
+Random Forest,"Final test (comparison, 70/30 split)",F1,0.4544863459037711
+Random Forest,"Final test (comparison, 70/30 split)",Flag rate,0.1205555555555555
+Random Forest,"Final test (comparison, 70/30 split)",PR-AUC,0.5334733375515035
+Random Forest,"Final test (comparison, 70/30 split)",Precision (default),0.6442396313364055
+Random Forest,"Final test (comparison, 70/30 split)",Recall (default),0.3510798593671522
+Random Forest,"Final test (comparison, 70/30 split)",Specificity,0.9449279497788556
+XGBoost,"CV (train only, 5-fold, 70/30 split)",AUC,0.7807333190950647
+XGBoost,"CV (train only, 5-fold, 70/30 split)",Accuracy,0.7654285714285713
+XGBoost,"CV (train only, 5-fold, 70/30 split)",Precision (default),0.4766850325065313
+XGBoost,"CV (train only, 5-fold, 70/30 split)",Recall (default),0.6167922497308934
+XGBoost,"Final test (comparison, 70/30 split)",AUC,0.7752580290863745
+XGBoost,"Final test (comparison, 70/30 split)",Accuracy,0.7621111111111111
+XGBoost,"Final test (comparison, 70/30 split)",Balanced accuracy,0.7084674228492477
+XGBoost,"Final test (comparison, 70/30 split)",F1,0.532430661716532
+XGBoost,"Final test (comparison, 70/30 split)",Flag rate,0.2875555555555555
+XGBoost,"Final test (comparison, 70/30 split)",PR-AUC,0.5541719479323582
+XGBoost,"Final test (comparison, 70/30 split)",Precision (default),0.4710200927357032
+XGBoost,"Final test (comparison, 70/30 split)",Recall (default),0.6122551481667504
+XGBoost,"Final test (comparison, 70/30 split)",Specificity,0.804679697531745
